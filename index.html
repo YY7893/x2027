@@ -251,7 +251,7 @@
   }
   .ui.on{opacity:1}
   .sheepBtn{
-    position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:calc(env(safe-area-inset-right,0px) + 16px);
+    position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 68px);
     width:44px;height:44px;padding:0;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
     font-size:21px;line-height:1;color:#fff6e6;
@@ -266,25 +266,11 @@
   .sheepBtn.off{opacity:.5;filter:grayscale(.7)}
   .sheepBtn.wait{border-color:rgba(255,214,160,.7);box-shadow:0 0 22px rgba(255,200,140,.32);animation:sheepWait 1s ease-in-out infinite}
   @keyframes sheepWait{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
-  .soundBtn{
-    position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 68px);
-    width:40px;height:40px;padding:0;border-radius:50%;
-    display:flex;align-items:center;justify-content:center;
-    font-size:17px;line-height:1;color:#fff6e6;
-    border:1px solid rgba(255,214,160,.24);background:rgba(38,26,62,.38);
-    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-    box-shadow:0 6px 18px rgba(0,0,0,.22);
-    cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;
-    transition:transform .22s ease,opacity .32s ease,filter .32s ease;
-  }
-  .soundBtn:active{transform:scale(.9)}
-  .soundBtn.off{opacity:.48;filter:grayscale(.75)}
-  .ui:not(.on) .soundBtn{opacity:0;pointer-events:none}
 
   /* ===== 新手引导气泡（只出现一次） ===== */
   .coach{
-    position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);right:calc(env(safe-area-inset-right,0px) + 6px);
-    width:60px;padding:7px 4px 8px;border-radius:10px;
+    position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);right:calc(env(safe-area-inset-right,0px) + 24px);
+    width:56px;padding:7px 4px 8px;border-radius:10px;
     font-size:10px;line-height:14px;letter-spacing:.2px;color:#fff3e4;text-align:center;
     background:rgba(40,26,64,.62);border:1px solid rgba(255,214,160,.30);
     -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
@@ -293,7 +279,7 @@
   }
   .coach.on{opacity:1;transform:translateY(0)}
   .coach::after{
-    content:'';position:absolute;top:-6px;right:27px;width:10px;height:10px;
+    content:'';position:absolute;top:-6px;left:4px;width:10px;height:10px;
     background:rgba(40,26,64,.62);border-left:1px solid rgba(255,214,160,.30);border-top:1px solid rgba(255,214,160,.30);
     transform:rotate(45deg);
   }
@@ -537,7 +523,6 @@
 
 <!-- ===== 主界面 ===== -->
 <div class="ui" id="ui">
-  <button class="soundBtn" id="soundBtn" type="button" aria-label="静音" aria-pressed="true" title="声音开关">🔊</button>
   <button class="sheepBtn off" id="sheepBtn" type="button" aria-label="召唤小羊" aria-pressed="false" title="召唤小羊">🐑</button>
   <div class="coach" id="coach">召唤小羊<br>还能拖走</div>
   <div class="head">
@@ -1735,8 +1720,9 @@ function tapAt(clientX, clientY) {
    9. 音频（自动尝试 + 八音盒旋律 + 爆破）
    ============================================================ */
 const A = { ctx: null, master: null, playing: false, step: 0, next: 0, timer: null, muted: false };
-const SOUND_KEY = 'x2027-sound';
-try { A.muted = localStorage.getItem(SOUND_KEY) === '1'; } catch (e) {}
+/* 音量开关已移除：页面默认有声，并清掉以前留下的静音记忆 */
+A.muted = false;
+try { localStorage.removeItem('x2027-sound'); } catch (e) {}
 const F = { Bb2: 116.54, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196, A3: 220, Bb3: 233.08, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, Bb4: 466.16, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880, C6: 1046.5, D6: 1174.66 };
 // 跨年夜的钢琴小品：F 大调、八小节一循环，慢速、留白多
 const MELODY = [
@@ -1898,21 +1884,6 @@ function resumeAudio() {
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   if (!A.playing && !A.muted) startMusic();
 }
-/* 声音开关：🔊 / 🔇，选择记在本机 */
-function applySoundUI() {
-  if (!soundBtn) return;
-  soundBtn.textContent = A.muted ? '🔇' : '🔊';
-  soundBtn.classList.toggle('off', A.muted);
-  soundBtn.setAttribute('aria-pressed', A.muted ? 'false' : 'true');
-  soundBtn.setAttribute('aria-label', A.muted ? '打开声音' : '静音');
-}
-function setMuted(m, save) {
-  A.muted = !!m;
-  if (A.muted) stopMusic();
-  else if (started) resumeAudio();
-  if (save) { try { localStorage.setItem(SOUND_KEY, A.muted ? '1' : '0'); } catch (e) {} }
-  applySoundUI();
-}
 function noiseBuffer() {
   if (A._nb) return A._nb;
   const ctx = A.ctx, len = ctx.sampleRate * 1.5;
@@ -2062,7 +2033,6 @@ const blessEl = $('bless'), toastEl = $('toast');
 const btnFw = $('btnFw'), btnWish = $('btnWish');
 const btnOpen = $('btnOpen'), btnTake = $('btnTake'), focusClose = $('focusClose');
 const sheepBtn = $('sheepBtn');
-const soundBtn = $('soundBtn');
 const coachEl = $('coach');
 /* 新手引导：只给第一次来的人看，看过就记住不再打扰 */
 function showCoach() {
@@ -2080,11 +2050,6 @@ function hideCoach() {
   coachEl.classList.remove('on');
   try { localStorage.setItem('x2027-coach', '1'); } catch (e) {}
 }
-applySoundUI();
-soundBtn.addEventListener('click', function () {
-  setMuted(!A.muted, true);
-  if (!A.muted) { resumeAudio(); chime(); }
-});
 const letterX = $('letterX'), toNameEl = $('toName'), toName2 = $('toName2'), fromSign = $('fromSign');
 const letterBodyEl = $('letterBody');
 const flashEl = $('flash'), envNameEl = $('envName'), envSignEl = $('envSign');
