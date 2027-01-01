@@ -243,6 +243,22 @@
     padding:calc(env(safe-area-inset-top,0px) + 20px) calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 54px) calc(env(safe-area-inset-left,0px) + 16px);
   }
   .ui.on{opacity:1}
+  .sheepBtn{
+    position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:calc(env(safe-area-inset-right,0px) + 16px);
+    width:44px;height:44px;padding:0;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:21px;line-height:1;color:#fff6e6;
+    border:1px solid rgba(255,214,160,.34);background:rgba(38,26,62,.46);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:0 6px 22px rgba(0,0,0,.28),inset 0 0 18px rgba(255,200,140,.10);
+    cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;
+    transition:transform .22s ease,opacity .32s ease,filter .32s ease,box-shadow .32s ease;
+  }
+  .sheepBtn:active{transform:scale(.9)}
+  .ui:not(.on) .sheepBtn{opacity:0;pointer-events:none}
+  .sheepBtn.off{opacity:.5;filter:grayscale(.7)}
+  .sheepBtn.wait{border-color:rgba(255,214,160,.7);box-shadow:0 0 22px rgba(255,200,140,.32);animation:sheepWait 1s ease-in-out infinite}
+  @keyframes sheepWait{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
   .head{width:100%;max-width:760px;margin:0 auto;text-align:center}
   .badge{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:5px;padding-left:5px;color:var(--pink);text-shadow:0 0 18px rgba(255,150,200,.55)}
   .badge i{width:4px;height:4px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px rgba(255,170,210,.9);animation:dotBreath 2.6s ease-in-out infinite}
@@ -457,6 +473,7 @@
 
 <!-- ===== 主界面 ===== -->
 <div class="ui" id="ui">
+  <button class="sheepBtn off" id="sheepBtn" type="button" aria-label="召唤小羊" aria-pressed="false" title="召唤小羊">🐑</button>
   <div class="head">
     <div class="dayline" id="dayDate">2027 · 第 1 天</div>
     <div class="badge"><i></i>丁未 · 羊年<i></i></div>
@@ -1932,6 +1949,7 @@ const focusEl = $('focus'), focusWordEl = $('focusWord'), letterEl = $('letter')
 const blessEl = $('bless'), toastEl = $('toast');
 const btnFw = $('btnFw'), btnWish = $('btnWish');
 const btnOpen = $('btnOpen'), btnTake = $('btnTake'), focusClose = $('focusClose');
+const sheepBtn = $('sheepBtn');
 const letterX = $('letterX'), toNameEl = $('toName'), toName2 = $('toName2'), fromSign = $('fromSign');
 const letterBodyEl = $('letterBody');
 const flashEl = $('flash'), envNameEl = $('envName'), envSignEl = $('envSign');
@@ -2059,6 +2077,16 @@ function openGift() {
 }
 btnOpen.addEventListener('click', openGift);
 envWrap.addEventListener('click', openGift);
+
+/* 右上角 🐑：小羊开关。点一下 → 3 秒后从左边走出来并一直在画面活动；再点一下 → 走向右边直到消失 */
+sheepBtn.addEventListener('click', function () {
+  if (S.appeared && !S.leaving) {
+    dismissSheep();                                   /* 第二次点击：让小羊离场 */
+  } else if (!S.appeared) {
+    S.pending = 3; S.userOff = false;                 /* 第一次点击：3 秒后入场 */
+    syncSheepBtn();
+  }
+});
 
 function randomSkyFirework(power = 1) {
   if (fireworks.some(f => f.type && f.type.shape === 'text' && f.age < 2.4)) return;  // 字炮在飞时先别再炸别的，别把字糊掉
@@ -2936,7 +2964,8 @@ const S = {
   angry: 0, shake: 0, hop: 0, pet: 0, phase: 0, t: 0, tMain: 0,
   blink: 2.4, drag: 0, dragT: 0, tiltX: 0,
   stopT: 1, mutT: 6, singT: 9, singOn: 0, emoNow: '', deepGoal: false,
-  placeX: 0, placeY: 0, placeZ: -14, loiterT: 0, slow: 0, slowT: 0, appeared: false
+  placeX: 0, placeY: 0, placeZ: -14, loiterT: 0, slow: 0, slowT: 0, appeared: false,
+  pending: 0, leaving: false, userOff: false
 };
 
 function halfAt(z) {
@@ -2987,9 +3016,45 @@ function sheepInit() {
   sheep.visible = false;                                  /* 开场先不露面 */
   S.tx = S.x; S.ty = S.y; S.tz = S.z;
   S.mode = 'idle'; S.idleT = 1e9;
-  S.tMain = 0;                                            /* 出场计时等启封后再走 */
+  S.appeared = false; S.pending = 0; S.leaving = false; S.userOff = false;
+  syncSheepBtn();
 }
 sheepInit();
+
+/* ---------------- 小羊开关：召唤 / 收回 ---------------- */
+function syncSheepBtn() {
+  if (!sheepBtn) return;
+  const on = S.appeared && !S.leaving;
+  sheepBtn.classList.toggle('off', !on);
+  sheepBtn.classList.toggle('wait', !on && S.pending > 0);
+  sheepBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  sheepBtn.setAttribute('aria-label', on ? '让小羊离开' : '召唤小羊');
+}
+/* 从画面左边外面走进来 */
+function appearSheep() {
+  const h = halfAt(S.z);
+  S.x = -h.halfW * 1.06;
+  S.y = CAM.ty + 1.6 - .16 * h.halfH;
+  S.tx = S.x; S.ty = S.y; S.tz = S.z;
+  S.yaw = -Math.PI / 2; S.yawPrev = -Math.PI / 2;
+  S.yawRate = 0; S.roll = 0;
+  S.speed = 0; S.sleepT = 0; S.headDownT = 0;
+  sheep.position.set(S.x, S.y, S.z);
+  sheep.rotation.y = -Math.PI / 2;
+  sheep.visible = true;
+  S.appeared = true; S.leaving = false; S.userOff = false;
+  S.pending = 0;
+  S.mode = 'wander'; S.slow = 1; S.slowT = 14;   /* 先慢慢从左边走进来，十来秒后恢复正常步速 */
+  pickTarget();
+  syncSheepBtn();
+}
+/* 一路走向画面右边，走出去后彻底消失 */
+function dismissSheep() {
+  S.leaving = true; S.userOff = true; S.pending = 0;
+  S.mode = 'wander'; S.slow = 0; S.slowT = 0;
+  S.sleepT = 0; S.headDownT = 0; S.angry = 0;
+  syncSheepBtn();
+}
 
 /* ---------------- 特效池：爱心 / ZZZ / 生气 ---------------- */
 function mkSprite(tex, n) {
@@ -3146,18 +3211,25 @@ function hitSheep(clientX, clientY) {
 function updateSheep(dt) {
   const ud = sheep.userData;
   S.t += dt;
-  S.tMain = started ? S.tMain + dt : 0;   /* 只有启封进入主页面之后才开始计出场时间 */
   S.yawPrev = S.yaw; const yaw0 = S.yaw;
-  /* 进入主页面第 15 秒，羊才从画面左边慢慢走出来 */
+  /* 小羊完全由右上角 🐑 按钮控制：点一下 3 秒后从左边走出来，再点一下走向右边消失 */
   if (!S.appeared) {
     sheep.position.set(S.x, S.y, S.z);
     sheep.rotation.y = -Math.PI / 2;
-    if (S.tMain > 15) {
-      S.appeared = true; sheep.visible = true;
-      S.mode = 'wander'; S.slow = 1; S.slowT = 0;
-      pickTarget();
+    if (S.pending > 0) {
+      S.pending -= dt;
+      if (S.pending <= 0) appearSheep();
     }
     return;
+  }
+
+  /* 收回指令：目标设在画面右边之外，一路走过去 */
+  if (S.leaving) {
+    const hl = halfAt(S.z);
+    S.tx = hl.halfW * 1.22;
+    S.ty = S.y;
+    S.tz = S.z;
+    S.mode = 'wander'; S.slow = 0;
   }
 
   const dx = S.tx - S.x, dz = S.tz - S.z;
@@ -3168,7 +3240,8 @@ function updateSheep(dt) {
   if (held) {
     S.speed = damp(S.speed, 0, 9, dt);
   } else if (S.mode === 'wander' || S.mode === 'loiter') {
-    let want = dist > .35 ? Math.min(1.25, .18 + dist * .5) : 0;
+    const vMax = S.leaving ? 9.0 : 1.25;                      /* 收回时走快一点，别让人等太久 */
+    let want = dist > .35 ? Math.min(vMax, .18 + dist * (S.leaving ? .9 : .5)) : 0;
     if (S.slow) {
       S.slowT += dt;
       want *= .55;                                            // 回中间时慢悠悠走
@@ -3195,10 +3268,10 @@ function updateSheep(dt) {
       S.mutT -= dt;
       if (S.mutT <= 0) {
         S.mutT = rand(3.5, 8);
-        if (!S.deepGoal && !S.slow && Math.random() < .3) pickTarget();   // 半路改道，路线不会总是直线
+        if (!S.leaving && !S.deepGoal && !S.slow && Math.random() < .3) pickTarget();   // 半路改道，路线不会总是直线
       }
     }
-    if (dist < .32) {
+    if (!S.leaving && dist < .32) {
       if (S.mode === 'loiter') { pickNear(); }                 // 落点附近接着晃
       else if (S.slow) { S.slow = 0; S.mode = 'idle'; S.idleT = rand(2.5, 5); S.speed = 0; }
       else if (Math.random() < .28) { pickTarget(); }               // 忙碌时接着去下一处
@@ -3227,10 +3300,20 @@ function updateSheep(dt) {
     if (S.timer <= 0) { S.mode = 'idle'; S.idleT = rand(.6, 1.4); S.headDownT = 0; }
   }
 
-  const step = Math.min(S.speed * dt, .045);
+  const step = Math.min(S.speed * dt, S.leaving ? .18 : .045);
   if (!held && step > 0) {
     S.x += Math.cos(S.yaw) * step;
     S.z -= Math.sin(S.yaw) * step;
+  }
+  /* 走到画面右边之外 → 彻底下场，等下一次召唤 */
+  if (S.leaving && S.x > halfAt(S.z).halfW * 1.04) {
+    sheep.visible = false;
+    S.appeared = false; S.leaving = false; S.pending = 0; S.userOff = true;
+    S.mode = 'idle'; S.idleT = 1e9; S.speed = 0; S.sleepT = 0; S.headDownT = 0;
+    S.yaw = -Math.PI / 2; S.yawPrev = -Math.PI / 2; S.yawRate = 0; S.roll = 0;
+    S.tx = S.x; S.ty = S.y; S.tz = S.z;                  /* 就停在场外原位，下次召唤再从左边重新入场 */
+    syncSheepBtn();
+    return;
   }
   if (!held) {
     const yBefore = S.y;
