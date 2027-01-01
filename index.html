@@ -510,7 +510,7 @@
     </div>
     <div class="seal" id="letterSeal">睿</div>
     <div class="from" id="fromSign">—— 来自 一只🐑</div>
-    <div class="date">2027 · 01 · 01</div>
+    <div class="date" id="letterDate">2027 · 01 · 01</div>
     <div class="shut">轻触空白处收起信纸</div>
   </div>
 </div>
@@ -2685,6 +2685,7 @@ function mmddStr(d) {
 const todayLineInfo = (function todayLine() {
   const dateEl = document.getElementById('dayDate');
   const copyEl = document.getElementById('dayCopy');
+  const letterDateEl = document.getElementById('letterDate');   /* 信笺落款：跟顶部日期同源 */
   if (!dateEl || !copyEl) return null;
   const now = new Date();
   const pre = /day=(\d{2})-(\d{2})/.exec(location.hash || '');
@@ -2700,6 +2701,9 @@ const todayLineInfo = (function todayLine() {
   const sp = SPECIAL_DAY[key];
   const text = sp || DAILY_LINES[normal % DAILY_LINES.length];
   dateEl.textContent = '2027 · 第 ' + ordinal + ' 天';
+  if (letterDateEl) {
+    letterDateEl.textContent = '2027 · ' + String(mm).padStart(2, '0') + ' · ' + String(dd).padStart(2, '0');
+  }
   copyEl.textContent = text;
   if (sp) copyEl.classList.add('sp');
   return { key: key, ordinal: ordinal, normalDays: normal, special: !!sp, text: text };
