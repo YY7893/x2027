@@ -2933,7 +2933,7 @@ const S = {
   x: 0, y: 0, z: -14, tx: 0, ty: 0, tz: -14,
   yaw: 0, yawPrev: 0, yawRate: 0, roll: 0, speed: 0,
   headDown: 0, headDownT: 0, sleep: 0, sleepT: 0,
-  angry: 0, shake: 0, hop: 0, pet: 0, phase: 0, t: 0,
+  angry: 0, shake: 0, hop: 0, pet: 0, phase: 0, t: 0, tMain: 0,
   blink: 2.4, drag: 0, dragT: 0, tiltX: 0,
   stopT: 1, mutT: 6, singT: 9, singOn: 0, emoNow: '', deepGoal: false,
   placeX: 0, placeY: 0, placeZ: -14, loiterT: 0, slow: 0, slowT: 0, appeared: false
@@ -2987,6 +2987,7 @@ function sheepInit() {
   sheep.visible = false;                                  /* 开场先不露面 */
   S.tx = S.x; S.ty = S.y; S.tz = S.z;
   S.mode = 'idle'; S.idleT = 1e9;
+  S.tMain = 0;                                            /* 出场计时等启封后再走 */
 }
 sheepInit();
 
@@ -3145,12 +3146,13 @@ function hitSheep(clientX, clientY) {
 function updateSheep(dt) {
   const ud = sheep.userData;
   S.t += dt;
+  S.tMain = started ? S.tMain + dt : 0;   /* 只有启封进入主页面之后才开始计出场时间 */
   S.yawPrev = S.yaw; const yaw0 = S.yaw;
-  /* 进入页面第 8 秒，羊才从画面左边慢慢走出来 */
+  /* 进入主页面第 15 秒，羊才从画面左边慢慢走出来 */
   if (!S.appeared) {
     sheep.position.set(S.x, S.y, S.z);
     sheep.rotation.y = -Math.PI / 2;
-    if (S.t > 8.1) {
+    if (S.tMain > 15) {
       S.appeared = true; sheep.visible = true;
       S.mode = 'wander'; S.slow = 1; S.slowT = 0;
       pickTarget();
