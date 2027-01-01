@@ -24,6 +24,10 @@
     font-family:"GreatVibes";src:url("./vendor/fonts/great-vibes.woff2") format("woff2");
     font-weight:400;font-style:normal;font-display:swap;
   }
+  @font-face{
+    font-family:"DancingScript";src:url("./vendor/fonts/dancing-script.woff2") format("woff2");
+    font-weight:400;font-style:normal;font-display:swap;
+  }
   html,body{width:100%;height:100%;overflow:hidden;background:#07040f}
   body{
     font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,-apple-system,sans-serif;
@@ -69,12 +73,11 @@
   @keyframes twk{0%,100%{opacity:.18;transform:scale(.7)}50%{opacity:.95;transform:scale(1.25)}}
 
   .foryou{
-    font-family:"GreatVibes","Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",cursive;
-    font-size:clamp(40px,10.5vw,64px);line-height:1.3;color:#fff;letter-spacing:.5px;
+    font-family:"DancingScript","Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",cursive;
+    font-size:clamp(36px,10vw,62px);line-height:1.2;color:#fff;letter-spacing:0;
     text-shadow:0 0 26px rgba(255,190,225,.55),0 0 60px rgba(150,110,255,.35);
     animation:fadeUp 1.2s .2s ease both;
   }
-  .toline{display:none}
   .toline{
     margin-top:10px;font-size:12px;letter-spacing:3.5px;color:rgba(255,220,240,.72);
     animation:fadeUp 1.2s .45s ease both;
@@ -512,7 +515,7 @@
 <div class="intro" id="intro">
   <div class="intro-stars" id="introStars"></div>
   <div class="foryou">For You</div>
-  <div class="toline">To: <b id="toName">肖思睿</b></div>
+  <div class="toline">To: <b id="toName">Ms 肖</b></div>
   <div class="env-wrap" id="envWrap">
     <div class="env-aura"></div>
     <div class="env" id="env">
@@ -567,7 +570,7 @@
   <div class="sheet">
     <button class="x" id="letterX">✕</button>
     <div class="kicker">✦ NEW YEAR LETTER ✦</div>
-    <div class="to">TO: <b id="toName2">肖思睿</b></div>
+    <div class="to">TO: <b id="toName2">Ms 肖</b></div>
     <div class="body" id="letterBody">
       2027，你好。 愿你眼里有星河，心中有热爱， 奔赴的每一场山海，<em>都值得</em>。
     </div>
@@ -2419,7 +2422,7 @@ function applyShape(idx) {
 /* 署名（#to=..&from=..） */
 (function sign() {
   const h = new URLSearchParams(location.hash.replace(/^#/, ''));
-  const to = h.get('to') || '肖思睿';
+  const to = h.get('to') || 'Ms 肖';
   const from = h.get('from') || '一只🐑';
   toNameEl.textContent = to;
   toName2.textContent = to;
