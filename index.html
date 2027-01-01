@@ -273,6 +273,40 @@
   .soundBtn:active{transform:scale(.9)}
   .soundBtn.off{opacity:.48;filter:grayscale(.75)}
   .ui:not(.on) .soundBtn{opacity:0;pointer-events:none}
+
+  /* ===== 新手引导气泡（只出现一次） ===== */
+  .coach{
+    position:absolute;top:calc(env(safe-area-inset-top,0px) + 66px);right:calc(env(safe-area-inset-right,0px) + 14px);
+    max-width:64vw;padding:9px 13px 10px;border-radius:13px;
+    font-size:12.5px;line-height:1.5;letter-spacing:.4px;color:#fff3e4;text-align:right;
+    background:rgba(40,26,64,.62);border:1px solid rgba(255,214,160,.30);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    box-shadow:0 8px 26px rgba(0,0,0,.30);
+    opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .5s ease,transform .5s ease;
+  }
+  .coach.on{opacity:1;transform:translateY(0)}
+  .coach::after{
+    content:'';position:absolute;top:-6px;right:22px;width:10px;height:10px;
+    background:rgba(40,26,64,.62);border-left:1px solid rgba(255,214,160,.30);border-top:1px solid rgba(255,214,160,.30);
+    transform:rotate(45deg);
+  }
+  .ui:not(.on) .coach{display:none}
+
+  /* ===== 生日模式（7 月 12 日）===== */
+  body.bday{--pink:#ffd0a2;--pink-2:#ffab6c;--gold:#ffe3ab;--cream:#fff6e6}
+  body.bday .badge{color:#ffd7a8;text-shadow:0 0 18px rgba(255,180,110,.55)}
+  body.bday .badge i{background:#ffd7a8;box-shadow:0 0 10px rgba(255,200,140,.9)}
+  body.bday h1{background:linear-gradient(180deg,#fffdf7 0%,#ffe6c9 42%,#ffbd8c 76%,#e89a63 100%);filter:drop-shadow(0 3px 18px rgba(255,160,110,.40))}
+  body.bday .daycopy,body.bday .daycopy.sp{color:#fff2e2}
+  body.bday .btn.p{background:linear-gradient(180deg,rgba(255,190,120,.22),rgba(255,140,90,.18));border-color:rgba(255,200,140,.42)}
+  .bday-veil{
+    position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;transition:opacity 1.2s ease;
+    background:
+      radial-gradient(60% 42% at 50% 8%,rgba(255,186,120,.16),transparent 70%),
+      radial-gradient(52% 40% at 50% 96%,rgba(255,150,170,.13),transparent 72%);
+    mix-blend-mode:screen;
+  }
+  body.bday .bday-veil{opacity:1}
   .head{width:100%;max-width:760px;margin:0 auto;text-align:center}
   .badge{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:5px;padding-left:5px;color:var(--pink);text-shadow:0 0 18px rgba(255,150,200,.55)}
   .badge i{width:4px;height:4px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px rgba(255,170,210,.9);animation:dotBreath 2.6s ease-in-out infinite}
@@ -438,8 +472,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://fastly.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
   }
 }
 </script>
@@ -489,11 +523,12 @@
 <div class="ui" id="ui">
   <button class="soundBtn" id="soundBtn" type="button" aria-label="静音" aria-pressed="true" title="声音开关">🔊</button>
   <button class="sheepBtn off" id="sheepBtn" type="button" aria-label="召唤小羊" aria-pressed="false" title="召唤小羊">🐑</button>
+  <div class="coach" id="coach">右上角的 🐑 能召唤小羊<br>它也可以拖着走</div>
   <div class="head">
     <div class="dayline" id="dayDate">2027 · 第 1 天</div>
-    <div class="badge"><i></i>丁未 · 羊年<i></i></div>
+    <div class="badge" id="badgeEl"><i></i>丁未 · 羊年<i></i></div>
     <h1>2027 你好</h1>
-    <div class="sub">A NEW YEAR LETTER · FOR YOU</div>
+    <div class="sub" id="subEl">A NEW YEAR LETTER · FOR YOU</div>
     <div class="daycopy" id="dayCopy">愿你今天有一顿能慢慢吃的饭，不用赶</div>
   </div>
   <div class="dock">
@@ -502,7 +537,7 @@
       <button class="btn p" id="btnFw">放烟花</button>
       <button class="btn" id="btnWish">点个祝福</button>
     </div>
-    <div class="hint">轻触祝福词点亮 · 拖动环绕旋转 · 双指缩放</div>
+    <div class="hint">轻触祝福词点亮 · 拖动环绕旋转 · 双指缩放 · 双击归位</div>
   </div>
 </div>
 
@@ -552,6 +587,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 let DPR = Math.min(window.devicePixelRatio || 1, isSmall ? 1.75 : 2);
+let IS_BDAY = false;                        /* 7 月 12 日生日模式：由顶部日期逻辑判定后置 true */
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance', alpha: false });
 renderer.setPixelRatio(DPR);
 renderer.setSize(W(), H(), false);
@@ -1352,6 +1388,8 @@ function textFwActive() {
 }
 
 let shapeToggle = 0;
+/* 生日当天换成暖金 + 蜜桃色板，跟平时的粉紫区分开 */
+const BDAY_PAL = [[1, .76, .46], [1, .86, .58], [1, .93, .72], [1, .66, .84], [1, .97, .90], [1, .90, .56]];
 function pickType() {
   // 约三成的概率穿插造型烟花（只保留爱心）
   if (!reduceMotion && Math.random() < .3) return FW_SHAPE_HEART;
@@ -1388,7 +1426,7 @@ function createFirework(x, y, z, opts = {}) {
   const n = type.n;
   const pos = new Float32Array(n * 3), tint = new Float32Array(n * 3), size = new Float32Array(n), alpha = new Float32Array(n);
   const parts = [];
-  const pal = PALETTES[type.pal] || PALETTES.pink;
+  const pal = IS_BDAY ? BDAY_PAL : (PALETTES[type.pal] || PALETTES.pink);
   const base = (opts.power || 1) * (type.shape ? 1 : rand(.85, 1.15)) * type.sp * (type.shape === 'text' ? textViewScale() : 1);
   const sPts = type.shape ? shapePoints(type, n) : null;
   for (let i = 0; i < n; i++) {
@@ -1547,8 +1585,17 @@ function panTo(x, y) {
   panX = clamp(x, -PAN_X_MAX, PAN_X_MAX);
   panY = clamp(y, PAN_Y_MIN, PAN_Y_MAX);
 }
+/* 视角归位：双击画面 / 按 R，回到开场机位 */
+function resetView() {
+  targetYaw = 0;
+  targetPitch = .04;
+  CAM.zoom = 1;
+  CAM.r = CAM_R0;
+  panX = 0; panY = 0;
+}
 
 let dragging = false, moved = 0, lastX = 0, lastY = 0, downT = 0;
+let lastViewTap = 0;
 const pinchPts = new Map();
 let pinchD0 = 0, pinchR0 = CAM.r, pinchZ0 = CAM.zoom, pinchMid0 = { x: 0, y: 0 }, pinchPan0 = { x: 0, y: 0 };
 
@@ -1597,7 +1644,17 @@ canvas.addEventListener('pointerup', e => {
   dragging = false;
   if (pinchPts.has(e.pointerId)) pinchPts.delete(e.pointerId);
   if (pinchPts.size < 2) pinchD0 = 0;
-  if (moved < 12 && performance.now() - downT < 520) tapAt(e.clientX, e.clientY);
+  if (moved < 12 && performance.now() - downT < 520) {
+    const nowT = performance.now();
+    if (nowT - lastViewTap < 340) {                 /* 双击：不点火，把视角扶正 */
+      lastViewTap = 0;
+      resetView();
+      closeFocus();
+      return;
+    }
+    lastViewTap = nowT;
+    tapAt(e.clientX, e.clientY);
+  }
 });
 canvas.addEventListener('pointercancel', e => {
   dragging = false;
@@ -1990,6 +2047,23 @@ const btnFw = $('btnFw'), btnWish = $('btnWish');
 const btnOpen = $('btnOpen'), btnTake = $('btnTake'), focusClose = $('focusClose');
 const sheepBtn = $('sheepBtn');
 const soundBtn = $('soundBtn');
+const coachEl = $('coach');
+/* 新手引导：只给第一次来的人看，看过就记住不再打扰 */
+function showCoach() {
+  if (!coachEl) return;
+  let seen = false;
+  try { seen = localStorage.getItem('x2027-coach') === '1'; } catch (e) {}
+  if (seen) return;
+  coachEl.classList.add('on');
+  clearTimeout(showCoach._t);
+  showCoach._t = setTimeout(hideCoach, 7600);
+  window.addEventListener('pointerdown', hideCoach, { once: true, capture: true });
+}
+function hideCoach() {
+  if (!coachEl) return;
+  coachEl.classList.remove('on');
+  try { localStorage.setItem('x2027-coach', '1'); } catch (e) {}
+}
 applySoundUI();
 soundBtn.addEventListener('click', function () {
   setMuted(!A.muted, true);
@@ -2117,6 +2191,7 @@ function openGift() {
     canvas.classList.add('on');
     ui.classList.add('on');
     startMusicOnLoad();
+    setTimeout(showCoach, 1600);
     for (let i = 0; i < 4; i++) setTimeout(() => randomSkyFirework(rand(.95, 1.2)), 180 + i * 280);
   }, 1760);
 }
@@ -2284,7 +2359,10 @@ focusEl.addEventListener('click', e => { if (e.target === focusEl) closeFocus();
 
 function openLetter() {
   let rows;
-  if (/猪/.test(curWish)) {
+  if (IS_BDAY) {
+    /* 生日当天：这封信只写生日的事 */
+    rows = ['2027 · 7 月 12 日。', '愿你吹蜡烛的时候，想要的那个愿望刚好能许上。', '别的不重要，<em>你开心就够</em>。'];
+  } else if (/猪/.test(curWish)) {
     // 点中的是「猪」那几句彩蛋，信纸就只回这一句俏皮话
     rows = ['嘿嘿，这都被你发现了！'];
   } else {
@@ -2748,6 +2826,15 @@ const todayLineInfo = (function todayLine() {
   dateEl.textContent = '2027 · 第 ' + ordinal + ' 天';
   if (letterDateEl) {
     letterDateEl.textContent = '2027 · ' + String(mm).padStart(2, '0') + ' · ' + String(dd).padStart(2, '0');
+  }
+  /* 7 月 12 日：整页切到生日模式（徽标、副标题、暖色烟花、信笺正文） */
+  if (mm === 7 && dd === 12) {
+    IS_BDAY = true;
+    document.body.classList.add('bday');
+    const badgeEl = document.getElementById('badgeEl');
+    const subEl = document.getElementById('subEl');
+    if (badgeEl) badgeEl.innerHTML = '<i></i>7 · 12 生日快乐<i></i>';
+    if (subEl) subEl.textContent = 'HAPPY BIRTHDAY · FOR YOU';
   }
   copyEl.textContent = text;
   if (sp) copyEl.classList.add('sp');
@@ -3884,6 +3971,24 @@ document.addEventListener('visibilitychange', () => {
     if (!rafId) rafId = requestAnimationFrame(tick);
     fadeMusic(1);
   }
+});
+
+/* 键盘：Esc 收信纸 / R 归位 / 方向键转视角 / +- 缩放 */
+window.addEventListener('keydown', function (e) {
+  if (!started) return;
+  const k = e.key;
+  if (k === 'Escape') {
+    if (letterEl.classList.contains('on')) closeLetter();
+    else if (focusOpen) closeFocus();
+    e.preventDefault(); return;
+  }
+  if (k === 'r' || k === 'R') { resetView(); return; }
+  if (k === 'ArrowLeft') { targetYaw = clamp(targetYaw + .06, -YAW_MAX, YAW_MAX); e.preventDefault(); }
+  else if (k === 'ArrowRight') { targetYaw = clamp(targetYaw - .06, -YAW_MAX, YAW_MAX); e.preventDefault(); }
+  else if (k === 'ArrowUp') { targetPitch = clamp(targetPitch - .035, PITCH_MIN, PITCH_MAX); e.preventDefault(); }
+  else if (k === 'ArrowDown') { targetPitch = clamp(targetPitch + .035, PITCH_MIN, PITCH_MAX); e.preventDefault(); }
+  else if (k === '+' || k === '=') { CAM.zoom = clamp(CAM.zoom * 1.12, 1, 4.0); }
+  else if (k === '-' || k === '_') { CAM.zoom = clamp(CAM.zoom / 1.12, 1, 4.0); }
 });
 </script>
 </body>
