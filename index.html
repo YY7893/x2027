@@ -515,7 +515,7 @@
 <div class="intro" id="intro">
   <div class="intro-stars" id="introStars"></div>
   <div class="foryou">For You</div>
-  <div class="toline">To: <b id="toName">Ms 肖</b></div>
+  <div class="toline"><b id="toName">Ms 肖</b></div>
   <div class="env-wrap" id="envWrap">
     <div class="env-aura"></div>
     <div class="env" id="env">
@@ -570,7 +570,7 @@
   <div class="sheet">
     <button class="x" id="letterX">✕</button>
     <div class="kicker">✦ NEW YEAR LETTER ✦</div>
-    <div class="to">TO: <b id="toName2">Ms 肖</b></div>
+    <div class="to">TO: <b id="toName2">肖思睿</b></div>
     <div class="body" id="letterBody">
       2027，你好。 愿你眼里有星河，心中有热爱， 奔赴的每一场山海，<em>都值得</em>。
     </div>
@@ -2422,9 +2422,8 @@ function applyShape(idx) {
 /* 署名（#to=..&from=..） */
 (function sign() {
   const h = new URLSearchParams(location.hash.replace(/^#/, ''));
-  const to = h.get('to') || 'Ms 肖';
+  const to = h.get('to') || '肖思睿';
   const from = h.get('from') || '一只🐑';
-  toNameEl.textContent = to;
   toName2.textContent = to;
   fromSign.textContent = '—— 来自 ' + from;
   if (envNameEl) envNameEl.textContent = 'To ' + to;
