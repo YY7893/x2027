@@ -276,9 +276,9 @@
 
   /* ===== 新手引导气泡（只出现一次） ===== */
   .coach{
-    position:absolute;top:calc(env(safe-area-inset-top,0px) + 66px);right:calc(env(safe-area-inset-right,0px) + 14px);
-    max-width:64vw;padding:9px 13px 10px;border-radius:13px;
-    font-size:12.5px;line-height:1.5;letter-spacing:.4px;color:#fff3e4;text-align:right;
+    position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);right:calc(env(safe-area-inset-right,0px) + 6px);
+    width:60px;padding:7px 4px 8px;border-radius:10px;
+    font-size:10px;line-height:14px;letter-spacing:.2px;color:#fff3e4;text-align:center;
     background:rgba(40,26,64,.62);border:1px solid rgba(255,214,160,.30);
     -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
     box-shadow:0 8px 26px rgba(0,0,0,.30);
@@ -286,7 +286,7 @@
   }
   .coach.on{opacity:1;transform:translateY(0)}
   .coach::after{
-    content:'';position:absolute;top:-6px;right:22px;width:10px;height:10px;
+    content:'';position:absolute;top:-6px;right:27px;width:10px;height:10px;
     background:rgba(40,26,64,.62);border-left:1px solid rgba(255,214,160,.30);border-top:1px solid rgba(255,214,160,.30);
     transform:rotate(45deg);
   }
@@ -532,7 +532,7 @@
 <div class="ui" id="ui">
   <button class="soundBtn" id="soundBtn" type="button" aria-label="静音" aria-pressed="true" title="声音开关">🔊</button>
   <button class="sheepBtn off" id="sheepBtn" type="button" aria-label="召唤小羊" aria-pressed="false" title="召唤小羊">🐑</button>
-  <div class="coach" id="coach">右上角的 🐑 能召唤小羊<br>它也可以拖着走</div>
+  <div class="coach" id="coach">召唤小羊<br>还能拖走</div>
   <div class="head">
     <div class="dayline" id="dayDate">2027 · 第 1 天</div>
     <div class="badge" id="badgeEl"><i></i>丁未 · 羊年<i></i></div>
