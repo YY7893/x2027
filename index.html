@@ -259,6 +259,20 @@
   .sheepBtn.off{opacity:.5;filter:grayscale(.7)}
   .sheepBtn.wait{border-color:rgba(255,214,160,.7);box-shadow:0 0 22px rgba(255,200,140,.32);animation:sheepWait 1s ease-in-out infinite}
   @keyframes sheepWait{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+  .soundBtn{
+    position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 68px);
+    width:40px;height:40px;padding:0;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;line-height:1;color:#fff6e6;
+    border:1px solid rgba(255,214,160,.24);background:rgba(38,26,62,.38);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:0 6px 18px rgba(0,0,0,.22);
+    cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;
+    transition:transform .22s ease,opacity .32s ease,filter .32s ease;
+  }
+  .soundBtn:active{transform:scale(.9)}
+  .soundBtn.off{opacity:.48;filter:grayscale(.75)}
+  .ui:not(.on) .soundBtn{opacity:0;pointer-events:none}
   .head{width:100%;max-width:760px;margin:0 auto;text-align:center}
   .badge{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:5px;padding-left:5px;color:var(--pink);text-shadow:0 0 18px rgba(255,150,200,.55)}
   .badge i{width:4px;height:4px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px rgba(255,170,210,.9);animation:dotBreath 2.6s ease-in-out infinite}
@@ -473,6 +487,7 @@
 
 <!-- ===== 主界面 ===== -->
 <div class="ui" id="ui">
+  <button class="soundBtn" id="soundBtn" type="button" aria-label="静音" aria-pressed="true" title="声音开关">🔊</button>
   <button class="sheepBtn off" id="sheepBtn" type="button" aria-label="召唤小羊" aria-pressed="false" title="召唤小羊">🐑</button>
   <div class="head">
     <div class="dayline" id="dayDate">2027 · 第 1 天</div>
@@ -1103,8 +1118,13 @@ const WORDS = [
   '温暖如春', '多多喜乐', '平安顺遂', '越来越好', '你好2027', '岁岁常安', '好好吃饭'
 ];
 const wordSprites = [];
+const WORD_TEX_CACHE = new Map();      /* 同一个词只烘一张纹理，重复出现直接复用 */
 function wordTexture(text, blur = 0) {
-  const fsz = 64, pad = 30 + blur * 3;      // 远景词做成虚化版，视觉上真的退到远处
+  const key = text + '|' + blur.toFixed(2);
+  const cached = WORD_TEX_CACHE.get(key);
+  if (cached) return cached;
+  const k = blur >= 2 ? .72 : 1;                  /* 远景本来就虚，纹理做小一档，省显存与上传 */
+  const fsz = 64 * k, pad = (30 + blur * 3) * k;      // 远景词做成虚化版，视觉上真的退到远处
   const c = document.createElement('canvas');
   const g0 = c.getContext('2d');
   g0.font = `700 ${fsz}px "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif`;
@@ -1114,14 +1134,15 @@ function wordTexture(text, blur = 0) {
   const g = c.getContext('2d');
   g.font = `700 ${fsz}px "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (blur > 0) g.filter = `blur(${blur.toFixed(2)}px)`;
+  if (blur > 0) g.filter = `blur(${(blur * k).toFixed(2)}px)`;
   g.shadowColor = 'rgba(255,150,210,.7)';
-  g.shadowBlur = 9;
+  g.shadowBlur = 9 * k;
   g.fillStyle = '#ffffff';
-  g.fillText(text, c.width / 2, c.height / 2 + 2);
+  g.fillText(text, c.width / 2, c.height / 2 + 2 * k);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.minFilter = THREE.LinearFilter;
+  WORD_TEX_CACHE.set(key, t);
   return t;
 }
 const WORD_TINTS = ['#ffe1f0', '#ffc4e0', '#e6d6ff', '#fff2f8', '#ffd0e6', '#ffe0b4', '#ffe0b4'];
@@ -1428,6 +1449,7 @@ function createFirework(x, y, z, opts = {}) {
   if (!type.noLines) fwGroup.add(lines);        // 字炮不画连线，否则糊成一片
   fireworks.push({ pts, lines, parts, n, age: 0, dur: type.life + .5, type });
   fwLightPower = Math.max(fwLightPower, 34 * (opts.power || 1));
+  sheepStartle(x, y, z, opts.power || 1);          /* 炸响时让小羊抬头看一眼 */
 }
 
 function destroyFirework(fw) {
@@ -1640,6 +1662,8 @@ function tapAt(clientX, clientY) {
    9. 音频（自动尝试 + 八音盒旋律 + 爆破）
    ============================================================ */
 const A = { ctx: null, master: null, playing: false, step: 0, next: 0, timer: null, muted: false };
+const SOUND_KEY = 'x2027-sound';
+try { A.muted = localStorage.getItem(SOUND_KEY) === '1'; } catch (e) {}
 const F = { Bb2: 116.54, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196, A3: 220, Bb3: 233.08, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, Bb4: 466.16, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880, C6: 1046.5, D6: 1174.66 };
 // 跨年夜的钢琴小品：F 大调、八小节一循环，慢速、留白多
 const MELODY = [
@@ -1801,6 +1825,21 @@ function resumeAudio() {
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   if (!A.playing && !A.muted) startMusic();
 }
+/* 声音开关：🔊 / 🔇，选择记在本机 */
+function applySoundUI() {
+  if (!soundBtn) return;
+  soundBtn.textContent = A.muted ? '🔇' : '🔊';
+  soundBtn.classList.toggle('off', A.muted);
+  soundBtn.setAttribute('aria-pressed', A.muted ? 'false' : 'true');
+  soundBtn.setAttribute('aria-label', A.muted ? '打开声音' : '静音');
+}
+function setMuted(m, save) {
+  A.muted = !!m;
+  if (A.muted) stopMusic();
+  else if (started) resumeAudio();
+  if (save) { try { localStorage.setItem(SOUND_KEY, A.muted ? '1' : '0'); } catch (e) {} }
+  applySoundUI();
+}
 function noiseBuffer() {
   if (A._nb) return A._nb;
   const ctx = A.ctx, len = ctx.sampleRate * 1.5;
@@ -1950,6 +1989,12 @@ const blessEl = $('bless'), toastEl = $('toast');
 const btnFw = $('btnFw'), btnWish = $('btnWish');
 const btnOpen = $('btnOpen'), btnTake = $('btnTake'), focusClose = $('focusClose');
 const sheepBtn = $('sheepBtn');
+const soundBtn = $('soundBtn');
+applySoundUI();
+soundBtn.addEventListener('click', function () {
+  setMuted(!A.muted, true);
+  if (!A.muted) { resumeAudio(); chime(); }
+});
 const letterX = $('letterX'), toNameEl = $('toName'), toName2 = $('toName2'), fromSign = $('fromSign');
 const letterBodyEl = $('letterBody');
 const flashEl = $('flash'), envNameEl = $('envName'), envSignEl = $('envSign');
@@ -2969,7 +3014,7 @@ const S = {
   blink: 2.4, drag: 0, dragT: 0, tiltX: 0,
   stopT: 1, mutT: 6, singT: 9, singOn: 0, emoNow: '', deepGoal: false,
   placeX: 0, placeY: 0, placeZ: -14, loiterT: 0, slow: 0, slowT: 0, appeared: false,
-  pending: 0, leaving: false, userOff: false
+  pending: 0, leaving: false, userOff: false, watchT: 0, watchYaw: 0
 };
 
 function halfAt(z) {
@@ -3057,7 +3102,23 @@ function dismissSheep() {
   S.leaving = true; S.userOff = true; S.pending = 0;
   S.mode = 'wander'; S.slow = 0; S.slowT = 0;
   S.sleepT = 0; S.headDownT = 0; S.angry = 0;
+  S.watchT = 0;
   syncSheepBtn();
+}
+/* 烟花炸响：停下脚步、抬头朝爆炸方向看，近的一发会被惊得抖一下 */
+function sheepStartle(fx, fy, fz, power) {
+  if (!S.appeared || S.leaving || DRAG.active) return;
+  if (S.watchT > 1.0) return;                          /* 连着炸时不反复打断 */
+  const dx = fx - S.x, dz = fz - S.z;
+  const d = Math.hypot(dx, dz);
+  if (d < .8) return;
+  S.watchYaw = Math.atan2(-dz, dx);                    /* 转向烟花所在的方向 */
+  S.watchT = clamp(2.7 - d * .022, 1.1, 2.7);
+  const near = clamp(1 - d / 62, 0, 1);
+  S.shake = Math.max(S.shake, .30 + .60 * near * (power || 1));
+  S.hop = Math.max(S.hop, .22 * near * (power || 1));
+  S.headDownT = 0; S.sleepT = 0; S.timer = 0;
+  if (S.mode === 'nap' || S.mode === 'graze' || S.mode === 'idle') { S.mode = 'idle'; S.idleT = rand(.8, 1.6); }
 }
 
 /* ---------------- 特效池：爱心 / ZZZ / 生气 ---------------- */
@@ -3241,7 +3302,16 @@ function updateSheep(dt) {
   const held = DRAG.active;
 
   /* 走/停 */
-  if (held) {
+  if (S.watchT > 0 && !held) {
+    /* 烟花炸了：先站住，慢慢把头转向爆炸的方向 */
+    S.watchT -= dt;
+    S.speed = damp(S.speed, 0, 6.0, dt);
+    S.headDownT = 0;
+    S.yaw = angleDamp(S.yaw, S.watchYaw, 3.0, dt);
+    const maxYw = 3.2 * dt;
+    if (S.yaw - yaw0 > maxYw) S.yaw = yaw0 + maxYw;
+    else if (S.yaw - yaw0 < -maxYw) S.yaw = yaw0 - maxYw;
+  } else if (held) {
     S.speed = damp(S.speed, 0, 9, dt);
   } else if (S.mode === 'wander' || S.mode === 'loiter') {
     const vMax = S.leaving ? 9.0 : 1.25;                      /* 收回时走快一点，别让人等太久 */
